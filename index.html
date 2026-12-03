@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Demostración de EOM Inventario con datos ficticios.">
+  <meta name="theme-color" content="#f5f5fb">
+  <title>EOM Inventario · Demo</title>
+  <style>
+    :root {
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      color: #20213a;
+      background: #f5f5fb;
+      font-synthesis: none;
+      --muted: #62657a;
+      --violet: #5037bd;
+      --line: #e6e6f0;
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid #7c63e5; outline-offset: 3px; }
+    .shell { max-width: 1440px; margin: auto; display: grid; grid-template-columns: 226px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: #fff; border-right: 1px solid var(--line); padding: 32px 21px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 750; letter-spacing: -.03em; }
+    .mark { background: #543bc5; color: white; border-radius: 12px; width: 44px; height: 44px; display: grid; place-items: center; font-size: 1.24rem; }
+    .brand small { display: block; color: var(--muted); font-weight: 550; letter-spacing: 0; }
+    nav { display: grid; gap: 8px; margin-top: 38px; }
+    nav a { padding: 12px 13px; border-radius: 11px; color: var(--muted); font-weight: 600; text-decoration: none; }
+    nav a:hover, nav a:focus-visible { background: #efebff; color: var(--violet); }
+    main { padding: 33px clamp(18px, 4vw, 55px) 48px; min-width: 0; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 26px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.9rem, 4vw, 2.65rem); letter-spacing: -.058em; line-height: 1.08; }
+    h2 { font-size: 1.22rem; letter-spacing: -.025em; }
+    .sub { margin-top: 7px; color: var(--muted); line-height: 1.5; }
+    .primary, .secondary { border: 1px solid transparent; padding: 11px 15px; border-radius: 11px; font-weight: 700; }
+    .primary { color: #fff; background: var(--violet); box-shadow: 0 4px 10px #5037bd29; }
+    .primary:hover { background: #3e269f; }
+    .secondary { background: #fff; color: #3d3f58; border-color: var(--line); }
+    .secondary:hover { background: #f4f1ff; }
+    .demo { color: #382688; background: #eae4ff; border: 1px solid #ddd2ff; border-radius: 12px; padding: 11px 14px; margin-bottom: 21px; line-height: 1.5; font-size: .9rem; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 23px; }
+    .stat, .panel { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 3px 14px #25275e06; }
+    .stat { display: grid; gap: 9px; padding: 17px 18px; }
+    .stat:first-child { color: #fff; background: linear-gradient(125deg, #4e36b7, #6953d7); border-color: transparent; }
+    .stat span { font-size: .85rem; font-weight: 650; color: var(--muted); }
+    .stat:first-child span { color: #f1edff; }
+    .stat strong { font-size: clamp(1.55rem, 3.5vw, 2.05rem); letter-spacing: -.05em; line-height: 1; }
+    .panel { margin-bottom: 17px; overflow: hidden; }
+    .panel-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; padding: 18px 19px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    input, select { min-width: 0; background: #fbfaff; color: #252640; border: 1px solid #dcdced; border-radius: 10px; padding: 9px 10px; }
+    .filters input { width: 185px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    th, td { padding: 11px 15px; border-top: 1px solid var(--line); }
+    th:first-child, td:first-child { padding-left: 19px; }
+    th { font-size: .75rem; color: #545772; background: #f9f8fd; }
+    td { font-size: .875rem; }
+    td strong, td small { display: block; }
+    td small { color: var(--muted); margin-top: 2px; }
+    .tag { display: inline-block; background: #e8f7ee; color: #226448; border-radius: 999px; padding: 4px 9px; font-size: .75rem; font-weight: 700; }
+    .tag.low { color: #81460d; background: #fff1df; }
+    .movement-list { list-style: none; margin: 0; padding: 0; }
+    .movement-list li { padding: 12px 19px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; font-size: .9rem; }
+    .movement-list time { display: block; color: var(--muted); margin-top: 4px; font-size: .78rem; }
+    .delta { align-self: center; font-weight: 750; white-space: nowrap; color: var(--violet); }
+    dialog { width: min(430px, calc(100% - 28px)); padding: 23px; color: inherit; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 20px 80px #25234e4f; }
+    dialog::backdrop { background: #20184980; }
+    form { display: grid; gap: 14px; margin-top: 16px; }
+    form label { display: grid; gap: 5px; font-size: .9rem; font-weight: 650; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .feedback { color: #943020; font-size: .88rem; }
+    .feedback:empty { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    @media (max-width: 820px) {
+      .shell { display: block; }
+      .sidebar { padding: 12px 17px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .mark { width: 37px; height: 37px; font-size: 1rem; }
+      nav { margin: 0; display: flex; gap: 3px; flex-wrap: wrap; }
+      nav a { padding: 7px 8px; font-size: .82rem; }
+      main { padding-top: 22px; }
+    }
+    @media (max-width: 520px) {
+      header { align-items: flex-start; flex-direction: column; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panel-top { align-items: flex-start; flex-direction: column; }
+      .filters { width: 100%; }
+      .filters input { width: 100%; }
+      .filters select { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="EOM Inventario">
+      <div class="brand"><span class="mark" aria-hidden="true">E</span><div>EOM Inventario<small>Vista de bodega</small></div></div>
+      <nav aria-label="Secciones">
+        <a href="#resumen">Resumen</a>
+        <a href="#inventario">Inventario</a>
+        <a href="#movimientos">Movimientos</a>
+      </nav>
+    </aside>
+    <main id="resumen">
+      <header>
+        <div><h1>Resumen de inventario</h1><p class="sub">Existencias de Panamá y Costa Rica</p></div>
+        <button class="primary" id="new-movement" type="button">Registrar movimiento</button>
+      </header>
+      <p class="demo"><strong>Demo con datos ficticios.</strong> Los movimientos de prueba se guardan en este navegador.</p>
+      <section class="stats" aria-label="Totales de inventario">
+        <div class="stat"><span>Unidades en bodega</span><strong id="total-stock">0</strong></div>
+        <div class="stat"><span>Unidades reservadas</span><strong id="total-reserved">0</strong></div>
+        <div class="stat"><span>SKU con stock bajo</span><strong id="total-low">0</strong></div>
+        <div class="stat"><span>SKU activos</span><strong id="total-skus">0</strong></div>
+      </section>
+      <section class="panel" id="inventario" aria-labelledby="stock-title">
+        <div class="panel-top">
+          <h2 id="stock-title">Existencias por SKU</h2>
+          <div class="filters" role="search" aria-label="Filtrar inventario">
+            <label class="sr-only" for="search">Buscar producto o SKU</label>
+            <input id="search" type="search" placeholder="Buscar producto o SKU">
+            <label class="sr-only" for="market">Mercado</label>
+            <select id="market"><option value="">Todos los mercados</option><option>PA</option><option>CR</option></select>
+            <label class="sr-only" for="stock-filter">Estado de stock</label>
+            <select id="stock-filter"><option value="">Todo el stock</option><option value="low">Stock bajo</option><option value="ok">Disponible</option></select>
+          </div>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de existencias">
+          <table>
+            <thead><tr><th scope="col">Producto</th><th scope="col">Mercado</th><th scope="col">En bodega</th><th scope="col">Reservado</th><th scope="col">Disponible</th><th scope="col">Estado</th></tr></thead>
+            <tbody id="stock-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel" id="movimientos" aria-labelledby="movements-title">
+        <div class="panel-top"><h2 id="movements-title">Movimientos recientes</h2><button type="button" class="secondary" id="reset-demo">Restablecer demo</button></div>
+        <ul class="movement-list" id="movement-list"></ul>
+        <p class="sr-only" role="status" id="status"></p>
+      </section>
+    </main>
+  </div>
+  <dialog id="movement-dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title">Registrar movimiento de prueba</h2>
+    <form id="movement-form">
+      <label>Producto<select id="product" required></select></label>
+      <label>Tipo<select id="type"><option value="in">Entrada</option><option value="out">Salida</option></select></label>
+      <label>Cantidad<input id="amount" type="number" min="1" max="1000000" step="1" required></label>
+      <p class="feedback" id="feedback" role="alert"></p>
+      <div class="actions"><button class="secondary" type="button" id="cancel">Cancelar</button><button class="primary" type="submit">Guardar</button></div>
+    </form>
+  </dialog>
+  <script>
+    'use strict';
+
+    const seed = [
+      { id: 'PA-ALB-101', name: 'Alba · Mango', market: 'PA', stock: 246, reserved: 24 },
+      { id: 'CR-ALB-101', name: 'Alba · Mango', market: 'CR', stock: 138, reserved: 10 },
+      { id: 'PA-ALB-104', name: 'Alba · Frutos rojos', market: 'PA', stock: 184, reserved: 15 },
+      { id: 'CR-BRI-202', name: 'Brisa · Limón', market: 'CR', stock: 32, reserved: 18 },
+      { id: 'PA-BRI-206', name: 'Brisa · Maracuyá', market: 'PA', stock: 85, reserved: 12 },
+      { id: 'CR-ORB-303', name: 'Órbita · Menta', market: 'CR', stock: 21, reserved: 8 },
+      { id: 'PA-ORB-306', name: 'Órbita · Sandía', market: 'PA', stock: 166, reserved: 35 },
+      { id: 'CR-ORB-307', name: 'Órbita · Piña', market: 'CR', stock: 97, reserved: 20 }
+    ];
+    const samples = [
+      { id: 'PA-ALB-101', amount: 60, label: 'Ejemplo de entrada' },
+      { id: 'CR-BRI-202', amount: -12, label: 'Ejemplo de salida' },
+      { id: 'CR-ORB-307', amount: 24, label: 'Ejemplo de entrada' }
+    ];
+    const storageKey = 'eom-inventario-demo-v1';
+    const el = id => document.getElementById(id);
+    const quantity = new Intl.NumberFormat('es-PA');
+    const time = new Intl.DateTimeFormat('es-PA', { dateStyle: 'short', timeStyle: 'short' });
+    const available = item => item.stock - item.reserved;
+    const low = item => available(item) < 20;
+
+    function initialState() {
+      return { items: seed.map(item => ({ ...item })), movements: [...samples] };
+    }
+
+    function load() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        if (Array.isArray(saved?.items) && Array.isArray(saved?.movements)) return saved;
+      } catch { /* The demo also runs with browser storage disabled. */ }
+      return initialState();
+    }
+
+    let state = load();
+
+    function save() {
+      try { localStorage.setItem(storageKey, JSON.stringify(state)); }
+      catch { /* Changes remain available until the page closes. */ }
+    }
+
+    function append(parent, tag, value, className) {
+      const node = document.createElement(tag);
+      node.textContent = value;
+      if (className) node.className = className;
+      parent.append(node);
+      return node;
+    }
+
+    function searchValue(value) {
+      return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+    }
+
+    function renderStock() {
+      const term = searchValue(el('search').value);
+      const market = el('market').value;
+      const status = el('stock-filter').value;
+      const rows = el('stock-rows');
+      rows.replaceChildren();
+
+      const filtered = state.items.filter(item =>
+        searchValue(`${item.name} ${item.id}`).includes(term) &&
+        (!market || item.market === market) &&
+        (!status || low(item) === (status === 'low'))
+      );
+      for (const item of filtered) {
+        const row = append(rows, 'tr', '');
+        const product = append(row, 'td', '');
+        append(product, 'strong', item.name);
+        append(product, 'small', item.id);
+        append(row, 'td', item.market);
+        append(row, 'td', quantity.format(item.stock));
+        append(row, 'td', quantity.format(item.reserved));
+        append(row, 'td', quantity.format(available(item)));
+        const cell = append(row, 'td', '');
+        append(cell, 'span', low(item) ? 'Stock bajo' : 'Disponible', low(item) ? 'tag low' : 'tag');
+      }
+      if (!filtered.length) append(append(rows, 'tr', ''), 'td', 'No hay productos con esos filtros.').colSpan = 6;
+    }
+
+    function render() {
+      el('total-stock').textContent = quantity.format(state.items.reduce((sum, item) => sum + item.stock, 0));
+      el('total-reserved').textContent = quantity.format(state.items.reduce((sum, item) => sum + item.reserved, 0));
+      el('total-low').textContent = quantity.format(state.items.filter(low).length);
+      el('total-skus').textContent = quantity.format(state.items.length);
+      renderStock();
+
+      const list = el('movement-list');
+      list.replaceChildren();
+      for (const movement of state.movements.slice(0, 6)) {
+        const item = state.items.find(candidate => candidate.id === movement.id);
+        const row = append(list, 'li', '');
+        const details = append(row, 'div', '');
+        append(details, 'strong', `${item.name} · ${item.market}`);
+        const label = movement.date ? ` · ${time.format(new Date(movement.date))}` : '';
+        append(details, 'time', movement.label + label);
+        const sign = movement.amount < 0 ? '−' : '+';
+        append(row, 'span', `${sign}${quantity.format(Math.abs(movement.amount))} u.`, 'delta');
+      }
+    }
+
+    el('search').addEventListener('input', renderStock);
+    el('market').addEventListener('change', renderStock);
+    el('stock-filter').addEventListener('change', renderStock);
+
+    const dialog = el('movement-dialog');
+    const form = el('movement-form');
+    el('new-movement').addEventListener('click', () => {
+      form.reset();
+      el('feedback').textContent = '';
+      dialog.showModal();
+    });
+    el('cancel').addEventListener('click', () => dialog.close());
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const item = state.items.find(candidate => candidate.id === el('product').value);
+      const amount = el('amount').valueAsNumber;
+      const outgoing = el('type').value === 'out';
+      if (outgoing && amount > available(item)) {
+        el('feedback').textContent = `Puedes retirar hasta ${quantity.format(available(item))} unidades disponibles.`;
+        return;
+      }
+      const change = outgoing ? -amount : amount;
+      item.stock += change;
+      state.movements.unshift({ id: item.id, amount: change, label: outgoing ? 'Salida' : 'Entrada', date: Date.now() });
+      state.movements = state.movements.slice(0, 25);
+      save();
+      render();
+      el('status').textContent = 'Movimiento de prueba registrado.';
+      dialog.close();
+    });
+
+    el('reset-demo').addEventListener('click', () => {
+      if (!window.confirm('¿Restablecer los datos ficticios de este navegador?')) return;
+      state = initialState();
+      save();
+      render();
+      el('status').textContent = 'Datos de prueba restablecidos.';
+    });
+
+    for (const item of state.items) {
+      append(el('product'), 'option', `${item.name} · ${item.id}`).value = item.id;
+    }
+    render();
+  </script>
+</body>
+</html>
